@@ -107,7 +107,7 @@ Home Assistant only needs regular network access to the Raspberry Pi in this mod
 1. Go to **Settings → Integrations**
 2. Click **+ Add Integration** and search for "Intergas Xtend"
 3. Follow the on-screen instructions — the config flow will walk you through the Wi-Fi setup if you haven't done it yet
-4. The default IP (`10.20.30.1`) and port (`80`) are correct for all Xtend units
+4. The default IP (`10.20.30.1`) and port (`80`) are correct for all Xtend units. A DNS hostname is also supported.
 
 ## Removal
 

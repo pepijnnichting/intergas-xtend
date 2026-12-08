@@ -1,6 +1,7 @@
 """Config flow for Intergas Xtend integration."""
 import logging
 import ipaddress
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -35,6 +36,34 @@ def is_valid_ip(address):
         return False
 
 
+def normalize_host(address: str) -> str:
+    """Normalize an IP address or DNS hostname."""
+    address = address.strip()
+    if is_valid_ip(address):
+        return ipaddress.ip_address(address).compressed
+
+    try:
+        ascii_address = address.rstrip(".").encode("idna").decode("ascii").lower()
+    except UnicodeError as err:
+        raise InvalidHost() from err
+
+    if (
+        not ascii_address
+        or len(ascii_address) > 253
+        or any(
+            not label
+            or len(label) > 63
+            or not re.fullmatch(r"[a-z0-9-]+", label)
+            or label.startswith("-")
+            or label.endswith("-")
+            for label in ascii_address.split(".")
+        )
+    ):
+        raise InvalidHost()
+
+    return ascii_address
+
+
 def host_port_schema(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> vol.Schema:
     """Return the schema shared by setup and reconfiguration forms."""
     return vol.Schema(
@@ -51,9 +80,8 @@ STEP_USER_DATA_SCHEMA = host_port_schema()
 
 async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
     """Validate the user input allows us to connect."""
-    if not is_valid_ip(data[CONF_HOST]):
-        raise InvalidHost()
-    
+    data[CONF_HOST] = normalize_host(data[CONF_HOST])
+
     api = IntergasXtendApi(data[CONF_HOST], data[CONF_PORT], session=async_get_clientsession(hass))
     
     try:
@@ -74,18 +102,26 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         
         if user_input is not None:
-            await self.async_set_unique_id(user_input[CONF_HOST])
-            self._abort_if_unique_id_configured()
             try:
-                info = await validate_input(self.hass, user_input)
-                return self.async_create_entry(title=info["title"], data=user_input)
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
+                normalized_input = {
+                    **user_input,
+                    CONF_HOST: normalize_host(user_input[CONF_HOST]),
+                }
             except InvalidHost:
                 errors["host"] = "invalid_host"
-            except Exception:  # noqa: BLE001
-                _LOGGER.exception("Unexpected exception")
-                errors["base"] = "unknown"
+            else:
+                await self.async_set_unique_id(normalized_input[CONF_HOST])
+                self._abort_if_unique_id_configured()
+                try:
+                    info = await validate_input(self.hass, normalized_input)
+                    return self.async_create_entry(title=info["title"], data=normalized_input)
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                except InvalidHost:
+                    errors["host"] = "invalid_host"
+                except Exception:  # noqa: BLE001
+                    _LOGGER.exception("Unexpected exception")
+                    errors["base"] = "unknown"
         
         return self.async_show_form(
             step_id="user", data_schema=STEP_USER_DATA_SCHEMA, errors=errors
