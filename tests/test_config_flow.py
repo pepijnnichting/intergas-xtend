@@ -2,6 +2,7 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
+import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import InvalidData
@@ -15,9 +16,21 @@ from custom_components.intergas_xtend.const import (
     DOMAIN,
     MIN_SCAN_INTERVAL,
 )
+from custom_components.intergas_xtend.config_flow import host_port_schema
 from custom_components.intergas_xtend.intergas_api import ConnectionFailedError
 
 VALID_INPUT = {CONF_HOST: "10.20.30.1", CONF_PORT: 80}
+
+
+def test_host_port_schema_validates_port_range() -> None:
+    """Host/port form schema accepts only valid TCP ports."""
+    schema = host_port_schema()
+
+    assert schema({CONF_HOST: "10.20.30.1", CONF_PORT: "8080"})[CONF_PORT] == 8080
+    with pytest.raises(vol.Invalid):
+        schema({CONF_HOST: "10.20.30.1", CONF_PORT: 0})
+    with pytest.raises(vol.Invalid):
+        schema({CONF_HOST: "10.20.30.1", CONF_PORT: 65536})
 
 
 @pytest.fixture(autouse=True)
@@ -97,16 +110,30 @@ async def test_user_step_cannot_connect(hass: HomeAssistant) -> None:
 
 
 async def test_user_step_invalid_host(hass: HomeAssistant) -> None:
-    """Test that a non-IP host value shows an invalid_host error."""
+    """Test that a malformed host value shows an invalid_host error."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: "not-an-ip", CONF_PORT: 80}
+        result["flow_id"], {CONF_HOST: "bad host name", CONF_PORT: 80}
     )
 
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {"host": "invalid_host"}
+
+
+async def test_user_step_accepts_hostname(hass: HomeAssistant, mock_api_login) -> None:
+    """Test that a DNS hostname can be used as the Xtend host."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: "Xtend.local.", CONF_PORT: 80}
+    )
+
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Intergas Xtend (xtend.local)"
+    assert result["data"] == {CONF_HOST: "xtend.local", CONF_PORT: 80}
 
 
 async def test_user_step_unknown_error(hass: HomeAssistant) -> None:
@@ -318,4 +345,3 @@ async def test_reconfigure_cannot_connect(hass: HomeAssistant, mock_api_login) -
 
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
-
