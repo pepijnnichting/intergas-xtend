@@ -1,5 +1,6 @@
 """API client for Intergas Xtend."""
 import logging
+import math
 from collections.abc import Mapping
 
 import aiohttp
@@ -46,7 +47,7 @@ class IntergasXtendApi:
                 f"Failed to connect to Intergas Xtend at http://{self.host}:{self.port}"
             ) from ex
 
-    async def get_data(self) -> dict[str, int]:
+    async def get_data(self) -> dict[str, int | float]:
         """Get current stats from the Intergas Xtend.
 
         The Xtend API endpoint is:
@@ -84,13 +85,29 @@ class IntergasXtendApi:
             raise ConnectionFailedError("Intergas Xtend returned an invalid response")
 
         stats = payload.get("stats", {})
-        if not isinstance(stats, Mapping) or not all(
-            isinstance(key, str) and isinstance(value, int)
-            for key, value in stats.items()
-        ):
+        if not isinstance(stats, Mapping):
             raise ConnectionFailedError("Intergas Xtend returned invalid statistics")
 
-        return dict(stats)
+        valid_stats: dict[str, int | float] = {}
+        for key, value in stats.items():
+            if not isinstance(key, str):
+                _LOGGER.warning("Skipping Xtend statistic with an invalid field code")
+                continue
+            if isinstance(value, bool):
+                _LOGGER.warning("Skipping Xtend field %s with invalid boolean value", key)
+                continue
+            if isinstance(value, int):
+                valid_stats[key] = value
+            elif isinstance(value, float) and math.isfinite(value):
+                valid_stats[key] = int(value) if value.is_integer() else value
+            else:
+                _LOGGER.warning(
+                    "Skipping Xtend field %s with unsupported value type %s",
+                    key,
+                    type(value).__name__,
+                )
+
+        return valid_stats
 
     async def close(self) -> None:
         """Close the session if we own it."""

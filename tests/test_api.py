@@ -44,6 +44,29 @@ async def test_get_data_success():
     assert result == fake_stats
 
 
+async def test_get_data_skips_individually_invalid_values():
+    """Malformed individual fields are omitted without rejecting valid stats."""
+    session = _make_session(
+        json_data={
+            "stats": {
+                "79b3": 2100,
+                "62d1": 3915.0,
+                "pressure": 1.25,
+                "temperature": "unknown",
+                "null-field": None,
+                "boolean-field": True,
+                "nonfinite": float("inf"),
+                123: 456,
+            }
+        }
+    )
+
+    api = IntergasXtendApi("10.20.30.1", 80, session=session)
+    result = await api.get_data()
+
+    assert result == {"79b3": 2100, "62d1": 3915, "pressure": 1.25}
+
+
 async def test_get_data_http_error():
     """Non-200 response raises ConnectionFailedError."""
     session = _make_session(status=500)
