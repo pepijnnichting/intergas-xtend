@@ -23,5 +23,7 @@ async def async_get_config_entry_diagnostics(
         "api_last_response_time_ms": coordinator.last_response_time_ms,
         "api_valid_field_count": getattr(coordinator.api, "valid_field_count", 0),
         "api_skipped_fields": list(getattr(coordinator.api, "skipped_fields", ())),
+        "api_disabled_fields": list(getattr(coordinator.api, "disabled_fields", ())),
+        "api_missing_fields": list(getattr(coordinator.api, "missing_fields", ())),
         "coordinator_data": coordinator.data,
     }

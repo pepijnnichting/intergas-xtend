@@ -158,6 +158,26 @@
       "valid_field_count": {"name": "Aantal geldige velden"},
       "skipped_field_count": {"name": "Aantal overgeslagen velden"},
       "consecutive_failures": {"name": "Aantal opeenvolgende pollfouten"},
+      "dhw_actual_temperature": {"name": "Werkelijke warmwatertemperatuur"},
+      "dhw_available": {"name": "Beschikbaar warm water"},
+      "dhw_volume": {"name": "Warmwatervatinhoud"},
+      "dhw_state": {
+        "name": "Warmwaterstatus",
+        "state": {
+          "idle": "Inactief",
+          "starting": "Starten",
+          "active": "Actief",
+          "suspended": "Onderbroken",
+          "reclaim": "Terugwinning",
+          "post_run": "Naloop"
+        }
+      },
+      "water_pump_hours": {"name": "Waterpompuur"},
+      "crank_heater_hours": {"name": "Carterverwarmingsuur"},
+      "base_pan_heater_hours": {"name": "Bodemplaatverwarmingsuur"},
+      "water_pump_starts": {"name": "Waterpompstarts"},
+      "crank_heater_starts": {"name": "Carterverwarmingstarts"},
+      "base_pan_heater_starts": {"name": "Bodemplaatverwarmingstarts"},
       "cop_total_heating": {"name": "Totale COP verwarming"},
       "cop_total_dhw": {"name": "Totale COP warm water"}
     },

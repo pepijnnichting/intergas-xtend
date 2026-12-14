@@ -158,6 +158,26 @@
       "valid_field_count": {"name": "Valid Field Count"},
       "skipped_field_count": {"name": "Skipped Field Count"},
       "consecutive_failures": {"name": "Consecutive Poll Failures"},
+      "dhw_actual_temperature": {"name": "Hot Water Actual Temperature"},
+      "dhw_available": {"name": "Hot Water Available"},
+      "dhw_volume": {"name": "Hot Water Tank Volume"},
+      "dhw_state": {
+        "name": "Hot Water State",
+        "state": {
+          "idle": "Idle",
+          "starting": "Starting",
+          "active": "Active",
+          "suspended": "Suspended",
+          "reclaim": "Reclaim",
+          "post_run": "Post-run"
+        }
+      },
+      "water_pump_hours": {"name": "Water Pump Hours"},
+      "crank_heater_hours": {"name": "Crank Heater Hours"},
+      "base_pan_heater_hours": {"name": "Base Pan Heater Hours"},
+      "water_pump_starts": {"name": "Water Pump Starts"},
+      "crank_heater_starts": {"name": "Crank Heater Starts"},
+      "base_pan_heater_starts": {"name": "Base Pan Heater Starts"},
       "cop_total_heating": {"name": "Heating COP Total"},
       "cop_total_dhw": {"name": "Hot Water COP Total"}
     },

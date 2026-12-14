@@ -74,6 +74,22 @@ async def test_get_data_skips_individually_invalid_values():
     }
 
 
+async def test_get_data_disables_consistently_missing_fields():
+    """A field absent on three consecutive polls is omitted from later requests."""
+    session = _make_session(json_data={"stats": {"79b3": 2100}})
+    api = IntergasXtendApi("10.20.30.1", 80, session=session)
+
+    for _ in range(3):
+        await api.get_data()
+
+    missing_field = next(
+        field for field in api.disabled_fields
+        if field not in api.active_fields.split(",")
+    )
+    assert missing_field in api.disabled_fields
+    assert "79b3" not in api.disabled_fields
+
+
 async def test_get_data_http_error():
     """Non-200 response raises ConnectionFailedError."""
     session = _make_session(status=500)

@@ -39,6 +39,9 @@ class IntergasXtendApi:
         self.last_response_time_ms: float | None = None
         self.skipped_fields: tuple[str, ...] = ()
         self.valid_field_count = 0
+        self.disabled_fields: tuple[str, ...] = ()
+        self.missing_field_counts: dict[str, int] = {}
+        self.missing_fields: tuple[str, ...] = ()
 
     async def login(self) -> bool:
         """Test connection to the Intergas Xtend."""
@@ -50,6 +53,12 @@ class IntergasXtendApi:
             raise ConnectionFailedError(
                 f"Failed to connect to Intergas Xtend at http://{self.host}:{self.port}"
             ) from ex
+
+    @property
+    def active_fields(self) -> str:
+        """Return the field list excluding fields consistently absent from responses."""
+        disabled = set(self.disabled_fields)
+        return ",".join(field for field in ALL_FIELDS.split(",") if field not in disabled)
 
     async def get_data(self) -> dict[str, int | float]:
         """Get current stats from the Intergas Xtend.
@@ -67,7 +76,7 @@ class IntergasXtendApi:
         try:
             async with self.session.get(
                 self._stats_url,
-                params={"fields": ALL_FIELDS},
+                params={"fields": self.active_fields},
                 timeout=self._timeout,
             ) as response:
                 if response.status != 200:
@@ -121,6 +130,20 @@ class IntergasXtendApi:
 
         self.valid_field_count = len(valid_stats)
         self.skipped_fields = tuple(skipped_fields)
+        missing_fields: list[str] = []
+        for field in ALL_FIELDS.split(","):
+            if field in self.disabled_fields:
+                continue
+            if field not in valid_stats:
+                self.missing_field_counts[field] = self.missing_field_counts.get(field, 0) + 1
+                missing_fields.append(field)
+                if self.missing_field_counts[field] >= 3:
+                    disabled = set(self.disabled_fields)
+                    disabled.add(field)
+                    self.disabled_fields = tuple(sorted(disabled))
+            else:
+                self.missing_field_counts[field] = 0
+        self.missing_fields = tuple(missing_fields)
         return valid_stats
 
     async def close(self) -> None:
