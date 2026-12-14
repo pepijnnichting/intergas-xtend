@@ -12,7 +12,7 @@ DEFAULT_TIMEOUT = 5  # seconds
 # 5 s polling is supported for users who want near-real-time updates.
 MIN_SCAN_INTERVAL = 5
 MAX_SCAN_INTERVAL = 300
-DEFAULT_SCAN_INTERVAL = 120  # seconds
+DEFAULT_SCAN_INTERVAL = 60  # seconds
 
 # Config flow keys
 CONF_HOST = "host"

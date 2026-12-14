@@ -178,7 +178,7 @@ class IntergasXtendBinarySensor(CoordinatorEntity, BinarySensorEntity):
             last_success = getattr(self.coordinator, "last_success_monotonic", None)
             if last_success is None or not self.coordinator.last_update_success:
                 return False
-            watchdog_seconds = getattr(self.coordinator, "scan_interval", 120) * 3
+            watchdog_seconds = getattr(self.coordinator, "scan_interval", 60) * 3
             return time.monotonic() - last_success <= watchdog_seconds
         if not self.coordinator.data:
             return None

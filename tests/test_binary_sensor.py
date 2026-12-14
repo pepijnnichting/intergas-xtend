@@ -32,7 +32,7 @@ def test_data_watchdog_fresh():
     coordinator.data = FAKE_DATA
     coordinator.last_update_success = True
     coordinator.last_success_monotonic = __import__("time").monotonic()
-    coordinator.scan_interval = 120
+    coordinator.scan_interval = 60
     sensor = IntergasXtendBinarySensor(
         coordinator,
         "test_entry_id",
