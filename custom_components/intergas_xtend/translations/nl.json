@@ -138,6 +138,8 @@
       "boiler_modulation": {"name": "Ketelmodulatie"},
       "error_code": {"name": "Fout"},
       "notification_code": {"name": "Melding"},
+      "lockout_code": {"name": "Lockoutcode"},
+      "boiler_fault_code": {"name": "Ketelfoutcode"},
       "power_on_hours": {"name": "Inschakeluren"},
       "heating_hours": {"name": "Verwarmingsuren"},
       "cooling_hours": {"name": "Koelingsuren"},
@@ -160,7 +162,14 @@
       "heating": {"name": "Verwarming"},
       "tap_water": {"name": "Tapwater"},
       "pump": {"name": "Pomp"},
-      "heatpump_active": {"name": "Warmtepomp Actief"}
+      "heatpump_active": {"name": "Warmtepomp Actief"},
+      "compressor_running": {"name": "Compressor draait"},
+      "ch_pump": {"name": "Verwarmingspomp"},
+      "dhw_pump": {"name": "Warmwaterpomp"},
+      "silent_mode": {"name": "Stille modus"},
+      "heat_demand_heat_pump": {"name": "Warmtevraag warmtepomp"},
+      "heat_demand_boiler": {"name": "Warmtevraag ketel"},
+      "defrost_active": {"name": "Ontdooien actief"}
     },
     "button": {
       "poll_now": {"name": "Nu pollen"}

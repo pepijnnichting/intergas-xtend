@@ -138,6 +138,6 @@ def test_device_info():
 # ---------------------------------------------------------------------------
 
 async def test_binary_sensors_created(setup_integration, hass):
-    """async_setup_entry registers 5 binary sensor entities."""
+    """async_setup_entry registers all binary sensor entities."""
     states = hass.states.async_all("binary_sensor")
-    assert len(states) == 5
+    assert len(states) == len(BINARY_SENSOR_DESCRIPTIONS)

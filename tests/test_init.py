@@ -98,13 +98,13 @@ async def test_poll_backoff_and_recovery(hass):
         await hass.async_block_till_done()
         coordinator = entry.runtime_data.coordinator
 
-        await coordinator.async_refresh()
-        await coordinator.async_refresh()
-        await coordinator.async_refresh()
+        await coordinator._async_refresh(scheduled=True)
+        await coordinator._async_refresh(scheduled=True)
+        await coordinator._async_refresh(scheduled=True)
 
         assert coordinator.update_interval.seconds == 120
 
-        await coordinator.async_refresh()
+        await coordinator._async_refresh(scheduled=True)
         assert coordinator.update_interval.seconds == 60
 
 

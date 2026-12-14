@@ -7,7 +7,7 @@ MANUFACTURER = "Intergas"
 # The Xtend operates as a WiFi Access Point; its IP is always 10.20.30.1
 DEFAULT_HOST = "10.20.30.1"
 DEFAULT_PORT = 80
-DEFAULT_TIMEOUT = 10  # seconds
+DEFAULT_TIMEOUT = 5  # seconds
 # Keep <=300 s - the Xtend AP disconnects on inactivity.
 # 5 s polling is supported for users who want near-real-time updates.
 MIN_SCAN_INTERVAL = 5
@@ -92,6 +92,11 @@ FIELD_PUMP_SPEED     = "701b"   # uint16, rpm
 # Diagnostics
 FIELD_ERROR_CODE        = "4133"   # uint16
 FIELD_NOTIFICATION_CODE = "7940"   # uint8
+FIELD_LOCKOUT_CODE      = "7e2c"   # uint8
+FIELD_BOILER_FAULT_CODE = "8439"   # OpenTherm boiler fault code
+FIELD_SYSTEM_IO_FLAGS   = "77d2"   # system I/O bit field
+FIELD_STATUS_FLAGS      = "77c3"   # status bit field
+FIELD_BIVALENT_FLAGS    = "f9f2"   # bivalent/heat-demand bit field
 FIELD_HEATING_HOURS     = "6ac5"   # uint24, hours
 FIELD_COOLING_HOURS     = "6a78"   # uint24, hours
 FIELD_DHW_HOURS         = "6a6c"   # uint24, hours
@@ -125,6 +130,8 @@ ALL_FIELDS = ",".join([
     FIELD_MODULATION,
     FIELD_SYSTEM_STATUS, FIELD_HEATPUMP_MODE, FIELD_BURNER_STATUS, FIELD_PUMP_SPEED,
     FIELD_ERROR_CODE, FIELD_NOTIFICATION_CODE,
+    FIELD_LOCKOUT_CODE, FIELD_BOILER_FAULT_CODE,
+    FIELD_SYSTEM_IO_FLAGS, FIELD_STATUS_FLAGS, FIELD_BIVALENT_FLAGS,
     FIELD_HEATING_HOURS, FIELD_COOLING_HOURS, FIELD_DHW_HOURS, FIELD_DHW_STARTS,
     FIELD_HP_POWERON_HOURS, FIELD_HP_POWER_CYCLES, FIELD_HP_COMPRESSOR_STARTS, FIELD_HP_DEFROST_CYCLES,
     FIELD_BOILER_CH_HOURS, FIELD_BOILER_DHW_HOURS, FIELD_BOILER_STARTS, FIELD_BOILER_FLAME_LOSS, FIELD_BOILER_IGNITION_FAILS,

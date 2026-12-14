@@ -124,7 +124,7 @@ After setup you'll have access to the following entities:
 - **Sensors:** temperatures, pressure, flow rate, power, energy totals, COP, status, modulation
 - **COP totals:** calculated heating and hot-water COP from cumulative energy totals
 - **Poll now:** diagnostic button for an immediate refresh
-- **Binary sensors:** flame, heating active, hot water active, pump running
+- **Binary sensors:** flame, heating active, hot water active, pump running, compressor, silent mode, heat demand, and defrost
 - **Climate entity:** displays current and target temperature and heating/idle state (read-only — control your setpoint via your room thermostat integration)
 
 All sensors use standard Home Assistant device classes, so energy sensors appear in the Energy Dashboard automatically.

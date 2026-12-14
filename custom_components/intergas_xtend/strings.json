@@ -138,6 +138,8 @@
       "boiler_modulation": {"name": "Boiler Modulation"},
       "error_code": {"name": "Error"},
       "notification_code": {"name": "Notification"},
+      "lockout_code": {"name": "Lockout Code"},
+      "boiler_fault_code": {"name": "Boiler Fault Code"},
       "power_on_hours": {"name": "Power On Hours"},
       "heating_hours": {"name": "Heating Hours"},
       "cooling_hours": {"name": "Cooling Hours"},
@@ -160,7 +162,14 @@
       "heating": {"name": "Heating"},
       "tap_water": {"name": "Tap Water"},
       "pump": {"name": "Pump"},
-      "heatpump_active": {"name": "Heat Pump Active"}
+      "heatpump_active": {"name": "Heat Pump Active"},
+      "compressor_running": {"name": "Compressor Running"},
+      "ch_pump": {"name": "Heating Pump"},
+      "dhw_pump": {"name": "Hot Water Pump"},
+      "silent_mode": {"name": "Silent Mode"},
+      "heat_demand_heat_pump": {"name": "Heat Pump Heat Demand"},
+      "heat_demand_boiler": {"name": "Boiler Heat Demand"},
+      "defrost_active": {"name": "Defrost Active"}
     },
     "button": {
       "poll_now": {"name": "Poll now"}

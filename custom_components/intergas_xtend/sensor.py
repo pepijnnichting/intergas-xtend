@@ -77,6 +77,8 @@ from .const import (
     FIELD_HEATPUMP_MODE,
     FIELD_ERROR_CODE,
     FIELD_NOTIFICATION_CODE,
+    FIELD_LOCKOUT_CODE,
+    FIELD_BOILER_FAULT_CODE,
     FIELD_HEATING_HOURS,
     FIELD_COOLING_HOURS,
     FIELD_DHW_HOURS,
@@ -213,9 +215,11 @@ def _total_cop(data: dict, generated_key: str, used_key: str) -> float | None:
     """Calculate COP from cumulative generated and electric-energy totals."""
     generated = data.get(generated_key)
     used = data.get(used_key)
-    if generated is None or used is None or used <= 0:
+    if not isinstance(generated, int) or not isinstance(used, int):
         return None
-    return round(generated / used, 2)
+    if XTEND_UNAVAILABLE in (generated, used) or used <= 0:
+        return None
+    return round(generated / used, 1)
 
 
 def _delta_t(data: dict) -> float | None:
@@ -703,6 +707,28 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         value_fn=lambda data: _decode(data, FIELD_NOTIFICATION_CODE, _NOTIFICATION_CODES),
     ),
     IntergasXtendSensorEntityDescription(
+        key=FIELD_LOCKOUT_CODE,
+        translation_key="lockout_code",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: (
+            None
+            if data.get(FIELD_LOCKOUT_CODE) in (None, 255, XTEND_UNAVAILABLE)
+            else f"F{int(data[FIELD_LOCKOUT_CODE]):03d}"
+        ),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_BOILER_FAULT_CODE,
+        translation_key="boiler_fault_code",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: (
+            None
+            if data.get(FIELD_BOILER_FAULT_CODE) in (None, 0, XTEND_UNAVAILABLE)
+            else str(data[FIELD_BOILER_FAULT_CODE])
+        ),
+    ),
+    IntergasXtendSensorEntityDescription(
         key=FIELD_HEATING_HOURS,
         translation_key="heating_hours",
         native_unit_of_measurement=UnitOfTime.HOURS,
@@ -859,6 +885,9 @@ class IntergasXtendSensor(CoordinatorEntity, SensorEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information."""
+        coordinator_info = getattr(self.coordinator, "device_info", None)
+        if isinstance(coordinator_info, dict):
+            return coordinator_info
         return device_info(self._entry_id)
 
     @property
