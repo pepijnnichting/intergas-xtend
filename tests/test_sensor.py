@@ -41,6 +41,8 @@ from custom_components.intergas_xtend.sensor import (
     _int16,
     _temp,
     _total_cop,
+    sensor_descriptions_for_data,
+    XTORE_FIELDS,
 )
 
 from tests.conftest import FAKE_DATA
@@ -270,6 +272,23 @@ def test_native_value_heatpump_pressures():
 def test_native_value_compressor_frequency():
     sensor = _make_sensor(_desc(FIELD_COMPRESSOR_FREQUENCY), {FIELD_COMPRESSOR_FREQUENCY: 5000})
     assert sensor.native_value == 50.0
+
+
+def test_xtore_sensors_filtered_when_unavailable():
+    """Unavailable Xtore fields do not create sensor entities."""
+    data = {field: XTEND_UNAVAILABLE for field in XTORE_FIELDS}
+    descriptions = sensor_descriptions_for_data(data)
+    assert not XTORE_FIELDS.intersection(description.key for description in descriptions)
+
+
+def test_xtore_sensors_enabled_when_available():
+    """Available Xtore fields remain enabled by default."""
+    data = {FIELD_DHW_FLOW_RATE: 800}
+    descriptions = sensor_descriptions_for_data(data)
+    description = next(
+        item for item in descriptions if item.key == FIELD_DHW_FLOW_RATE
+    )
+    assert description.entity_registry_enabled_default is not False
 
 
 # ---------------------------------------------------------------------------

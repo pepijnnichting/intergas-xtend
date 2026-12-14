@@ -147,7 +147,7 @@ If you have an Intergas Xtore boiler vessel connected to your Xtend, six additio
 | Hot Water Thermal Power       | Thermal power delivered to the tank (kW)   |
 | Electric Energy Hot Water     | Cumulative electric energy for DHW (kWh)   |
 
-When no Xtore is connected, all six sensors show as **unavailable** — they do not affect the rest of the integration.
+When no Xtore is connected, the Xtore sensors are not created. When Xtore fields are available, the sensors are enabled by default.
 
 ### Xtend UI field mapping (proxy validation)
 

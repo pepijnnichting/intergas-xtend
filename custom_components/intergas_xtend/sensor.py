@@ -623,7 +623,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _temp(data, FIELD_XTORE_HOT_TEMP),
     ),
     IntergasXtendSensorEntityDescription(
@@ -633,7 +632,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _temp(data, FIELD_DHW_PREHEAT_TEMP),
     ),
     IntergasXtendSensorEntityDescription(
@@ -643,7 +641,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _temp(data, FIELD_DHW_COLD_TEMP),
     ),
     IntergasXtendSensorEntityDescription(
@@ -653,7 +650,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _int16(data, FIELD_DHW_FLOW_RATE, 0.01),
     ),
     IntergasXtendSensorEntityDescription(
@@ -662,7 +658,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _int16(data, FIELD_DHW_PUMP_SPEED, 0.01),
     ),
     IntergasXtendSensorEntityDescription(
@@ -672,7 +667,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=2,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _int16(data, FIELD_DHW_POWER_THERMAL, 0.001),
     ),
     IntergasXtendSensorEntityDescription(
@@ -1000,14 +994,38 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
 )
 
 
+XTORE_FIELDS = {
+    FIELD_XTORE_HOT_TEMP,
+    FIELD_DHW_PREHEAT_TEMP,
+    FIELD_DHW_COLD_TEMP,
+    FIELD_DHW_FLOW_RATE,
+    FIELD_DHW_PUMP_SPEED,
+    FIELD_DHW_POWER_THERMAL,
+}
+
+
+def sensor_descriptions_for_data(data: dict) -> tuple[IntergasXtendSensorEntityDescription, ...]:
+    """Create standard sensors and only available Xtore sensors."""
+    return tuple(
+        description
+        for description in SENSOR_DESCRIPTIONS
+        if description.key not in XTORE_FIELDS
+        or (
+            data.get(description.key) is not None
+            and data.get(description.key) != XTEND_UNAVAILABLE
+        )
+    )
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: IntergasXtendConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up the Intergas Xtend sensors."""
     coordinator = entry.runtime_data.coordinator
+    descriptions = sensor_descriptions_for_data(coordinator.data or {})
     async_add_entities(
         IntergasXtendSensor(coordinator, entry.entry_id, description)
-        for description in SENSOR_DESCRIPTIONS
+        for description in descriptions
     )
 
 
