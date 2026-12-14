@@ -40,6 +40,7 @@ from custom_components.intergas_xtend.sensor import (
     _delta_t,
     _int16,
     _temp,
+    _total_cop,
 )
 
 from tests.conftest import FAKE_DATA
@@ -67,6 +68,16 @@ def test_temp_valid():
 
 def test_temp_unavailable_sentinel():
     assert _temp({FIELD_ROOM_TEMP: XTEND_UNAVAILABLE}, FIELD_ROOM_TEMP) is None
+
+
+def test_total_cop():
+    """Total COP is generated energy divided by electric energy."""
+    assert _total_cop(
+        {"generated": 1500, "used": 500},
+        "generated",
+        "used",
+    ) == 3.0
+    assert _total_cop({"generated": 1500, "used": 0}, "generated", "used") is None
 
 
 def test_temp_missing_key():

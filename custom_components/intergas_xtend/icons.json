@@ -39,7 +39,9 @@
       "boiler_starts": {"default": "mdi:counter"},
       "boiler_flame_loss_count": {"default": "mdi:counter"},
       "boiler_ignition_fail_count": {"default": "mdi:counter"},
-      "software_version": {"default": "mdi:chip"}
+      "software_version": {"default": "mdi:chip"},
+      "cop_total_heating": {"default": "mdi:gauge"},
+      "cop_total_dhw": {"default": "mdi:gauge"}
     },
     "binary_sensor": {
       "flame": {"default": "mdi:fire"},
@@ -47,6 +49,9 @@
       "tap_water": {"default": "mdi:water"},
       "pump": {"default": "mdi:water-pump"},
       "heatpump_active": {"default": "mdi:heat-pump"}
+    },
+    "button": {
+      "poll_now": {"default": "mdi:refresh"}
     }
   }
 }

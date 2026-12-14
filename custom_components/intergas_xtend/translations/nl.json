@@ -54,6 +54,12 @@
       "message": "Kan geen verbinding maken met de Intergas Xtend op {host}:{port}"
     }
   },
+  "issues": {
+    "api_unavailable": {
+      "title": "Xtend is onbereikbaar",
+      "description": "Home Assistant kan de Xtend niet bereiken op {host}. De laatste fout was: {error}"
+    }
+  },
   "entity": {
     "sensor": {
       "room_temperature": {"name": "Kamertemperatuur"},
@@ -145,7 +151,9 @@
       "boiler_starts": {"name": "Ketelstarts"},
       "boiler_flame_loss_count": {"name": "Aantal vlamuitval ketel"},
       "boiler_ignition_fail_count": {"name": "Aantal mislukte ontstekingen ketel"},
-      "software_version": {"name": "Softwareversie"}
+      "software_version": {"name": "Softwareversie"},
+      "cop_total_heating": {"name": "Totale COP verwarming"},
+      "cop_total_dhw": {"name": "Totale COP warm water"}
     },
     "binary_sensor": {
       "flame": {"name": "Vlam"},
@@ -153,6 +161,9 @@
       "tap_water": {"name": "Tapwater"},
       "pump": {"name": "Pomp"},
       "heatpump_active": {"name": "Warmtepomp Actief"}
+    },
+    "button": {
+      "poll_now": {"name": "Nu pollen"}
     },
     "climate": {
       "thermostat": {"name": "Thermostaat"}

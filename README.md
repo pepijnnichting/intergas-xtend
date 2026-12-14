@@ -122,6 +122,8 @@ Home Assistant only needs regular network access to the Raspberry Pi in this mod
 After setup you'll have access to the following entities:
 
 - **Sensors:** temperatures, pressure, flow rate, power, energy totals, COP, status, modulation
+- **COP totals:** calculated heating and hot-water COP from cumulative energy totals
+- **Poll now:** diagnostic button for an immediate refresh
 - **Binary sensors:** flame, heating active, hot water active, pump running
 - **Climate entity:** displays current and target temperature and heating/idle state (read-only — control your setpoint via your room thermostat integration)
 

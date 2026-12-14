@@ -73,6 +73,41 @@ async def test_setup_entry_uses_scan_interval_option(hass):
     assert entry.runtime_data.coordinator.update_interval.seconds == 60
 
 
+async def test_poll_backoff_and_recovery(hass):
+    """Repeated failures back off polling and success restores the normal interval."""
+    entry = MockConfigEntry(
+        domain="intergas_xtend",
+        data={"host": "10.20.30.1", "port": 80},
+        options={"scan_interval": 60},
+    )
+    entry.add_to_hass(hass)
+
+    with patch.object(
+        IntergasXtendApi,
+        "get_data",
+        new_callable=AsyncMock,
+        side_effect=[
+            FAKE_DATA,
+            ConnectionFailedError("timeout"),
+            ConnectionFailedError("timeout"),
+            ConnectionFailedError("timeout"),
+            FAKE_DATA,
+        ],
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        coordinator = entry.runtime_data.coordinator
+
+        await coordinator.async_refresh()
+        await coordinator.async_refresh()
+        await coordinator.async_refresh()
+
+        assert coordinator.update_interval.seconds == 120
+
+        await coordinator.async_refresh()
+        assert coordinator.update_interval.seconds == 60
+
+
 # ---------------------------------------------------------------------------
 # async_unload_entry
 # ---------------------------------------------------------------------------

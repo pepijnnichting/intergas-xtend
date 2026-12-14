@@ -209,6 +209,15 @@ def _decode_enum(data: dict, key: str, mapping: dict) -> str | None:
     return mapping.get(raw)
 
 
+def _total_cop(data: dict, generated_key: str, used_key: str) -> float | None:
+    """Calculate COP from cumulative generated and electric-energy totals."""
+    generated = data.get(generated_key)
+    used = data.get(used_key)
+    if generated is None or used is None or used <= 0:
+        return None
+    return round(generated / used, 2)
+
+
 def _delta_t(data: dict) -> float | None:
     """Supply minus return temperature in °C; None when either is unavailable."""
     supply = _temp(data, FIELD_HP_SUPPLY_TEMP)
@@ -553,6 +562,28 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda data: data.get(FIELD_ENERGY_THERMAL_COOLING),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key="cop_total_heating",
+        translation_key="cop_total_heating",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        value_fn=lambda data: _total_cop(
+            data,
+            FIELD_ENERGY_THERMAL_HEATING,
+            FIELD_ENERGY_ELECTRIC_HEATING,
+        ),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key="cop_total_dhw",
+        translation_key="cop_total_dhw",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        value_fn=lambda data: _total_cop(
+            data,
+            FIELD_ENERGY_THERMAL_DHW,
+            FIELD_ENERGY_ELECTRIC_DHW,
+        ),
     ),
     # --- Xtore domestic hot water tank (optional — disabled by default) -----
     # All fields return 32767 (unavailable) when the Xtore is not connected.

@@ -54,6 +54,12 @@
       "message": "Cannot connect to the Intergas Xtend at {host}:{port}"
     }
   },
+  "issues": {
+    "api_unavailable": {
+      "title": "Xtend is unreachable",
+      "description": "Home Assistant cannot reach the Xtend at {host}. The latest error was: {error}"
+    }
+  },
   "entity": {
     "sensor": {
       "room_temperature": {"name": "Room Temperature"},
@@ -145,7 +151,9 @@
       "boiler_starts": {"name": "Boiler Starts"},
       "boiler_flame_loss_count": {"name": "Boiler Flame Loss Count"},
       "boiler_ignition_fail_count": {"name": "Boiler Ignition Fail Count"},
-      "software_version": {"name": "Software Version"}
+      "software_version": {"name": "Software Version"},
+      "cop_total_heating": {"name": "Heating COP Total"},
+      "cop_total_dhw": {"name": "Hot Water COP Total"}
     },
     "binary_sensor": {
       "flame": {"name": "Flame"},
@@ -153,6 +161,9 @@
       "tap_water": {"name": "Tap Water"},
       "pump": {"name": "Pump"},
       "heatpump_active": {"name": "Heat Pump Active"}
+    },
+    "button": {
+      "poll_now": {"name": "Poll now"}
     },
     "climate": {
       "thermostat": {"name": "Thermostat"}
