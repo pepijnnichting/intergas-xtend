@@ -18,5 +18,10 @@ async def async_get_config_entry_diagnostics(
     return {
         "entry_data": dict(entry.data),
         "coordinator_last_update_success": coordinator.last_update_success,
+        "coordinator_failures": coordinator.failures,
+        "coordinator_update_interval_seconds": coordinator.update_interval.total_seconds(),
+        "api_last_response_time_ms": coordinator.last_response_time_ms,
+        "api_valid_field_count": getattr(coordinator.api, "valid_field_count", 0),
+        "api_skipped_fields": list(getattr(coordinator.api, "skipped_fields", ())),
         "coordinator_data": coordinator.data,
     }

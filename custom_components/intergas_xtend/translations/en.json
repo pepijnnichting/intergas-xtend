@@ -154,6 +154,10 @@
       "boiler_flame_loss_count": {"name": "Boiler Flame Loss Count"},
       "boiler_ignition_fail_count": {"name": "Boiler Ignition Fail Count"},
       "software_version": {"name": "Software Version"},
+      "api_response_time": {"name": "API Response Time"},
+      "valid_field_count": {"name": "Valid Field Count"},
+      "skipped_field_count": {"name": "Skipped Field Count"},
+      "consecutive_failures": {"name": "Consecutive Poll Failures"},
       "cop_total_heating": {"name": "Heating COP Total"},
       "cop_total_dhw": {"name": "Hot Water COP Total"}
     },
@@ -170,6 +174,7 @@
       "heat_demand_heat_pump": {"name": "Heat Pump Heat Demand"},
       "heat_demand_boiler": {"name": "Boiler Heat Demand"},
       "defrost_active": {"name": "Defrost Active"}
+      ,"data_watchdog": {"name": "Data Watchdog"}
     },
     "button": {
       "poll_now": {"name": "Poll now"}

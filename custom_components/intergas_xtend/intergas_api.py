@@ -1,6 +1,7 @@
 """API client for Intergas Xtend."""
 import logging
 import math
+import time
 from collections.abc import Mapping
 
 import aiohttp
@@ -35,6 +36,9 @@ class IntergasXtendApi:
         url_host = f"[{host}]" if ":" in host else host
         self._stats_url = f"http://{url_host}:{port}/api/stats/values"
         self._timeout = aiohttp.ClientTimeout(total=DEFAULT_TIMEOUT)
+        self.last_response_time_ms: float | None = None
+        self.skipped_fields: tuple[str, ...] = ()
+        self.valid_field_count = 0
 
     async def login(self) -> bool:
         """Test connection to the Intergas Xtend."""
@@ -59,6 +63,7 @@ class IntergasXtendApi:
         Raw integer values must be scaled by the field-specific factor (usually 0.01).
         A raw value of 32767 means "not available" for int16 fields.
         """
+        started_at = time.monotonic()
         try:
             async with self.session.get(
                 self._stats_url,
@@ -70,6 +75,10 @@ class IntergasXtendApi:
                         f"Failed to get data: HTTP {response.status}"
                     )
                 payload = await response.json(content_type=None)
+            self.last_response_time_ms = round(
+                (time.monotonic() - started_at) * 1000,
+                1,
+            )
         except TimeoutError as ex:
             raise ConnectionFailedError(
                 f"Connection to {self._stats_url} timed out"
@@ -89,11 +98,13 @@ class IntergasXtendApi:
             raise ConnectionFailedError("Intergas Xtend returned invalid statistics")
 
         valid_stats: dict[str, int | float] = {}
+        skipped_fields: list[str] = []
         for key, value in stats.items():
             if not isinstance(key, str):
                 _LOGGER.warning("Skipping Xtend statistic with an invalid field code")
                 continue
             if isinstance(value, bool):
+                skipped_fields.append(key)
                 _LOGGER.warning("Skipping Xtend field %s with invalid boolean value", key)
                 continue
             if isinstance(value, int):
@@ -101,12 +112,15 @@ class IntergasXtendApi:
             elif isinstance(value, float) and math.isfinite(value):
                 valid_stats[key] = int(value) if value.is_integer() else value
             else:
+                skipped_fields.append(key)
                 _LOGGER.warning(
                     "Skipping Xtend field %s with unsupported value type %s",
                     key,
                     type(value).__name__,
                 )
 
+        self.valid_field_count = len(valid_stats)
+        self.skipped_fields = tuple(skipped_fields)
         return valid_stats
 
     async def close(self) -> None:

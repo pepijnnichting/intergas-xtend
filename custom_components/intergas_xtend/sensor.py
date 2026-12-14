@@ -176,6 +176,8 @@ def _temp(data: dict, key: str) -> float | None:
     raw = data.get(key)
     if raw is None or raw == XTEND_UNAVAILABLE:
         return None
+    if not isinstance(raw, int | float) or not -4000 <= raw <= 15000:
+        return None
     return round(raw * 0.01, 2)
 
 
@@ -184,6 +186,8 @@ def _int16(data: dict, key: str, factor: float) -> float | None:
     raw = data.get(key)
     if raw is None or raw == XTEND_UNAVAILABLE:
         return None
+    if not isinstance(raw, int | float) or not -100000 <= raw <= 1000000:
+        return None
     return round(raw * factor, 2)
 
 
@@ -191,6 +195,8 @@ def _scale(data: dict, key: str, factor: float, precision: int = 2) -> float | N
     """Scale a raw value without applying the int16 unavailable sentinel logic."""
     raw = data.get(key)
     if raw is None:
+        return None
+    if not isinstance(raw, int | float) or not -100000000 <= raw <= 100000000:
         return None
     return round(raw * factor, precision)
 
@@ -851,6 +857,37 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         entity_registry_enabled_default=False,
         value_fn=lambda data: data.get(FIELD_SOFTWARE_VERSION),
     ),
+    IntergasXtendSensorEntityDescription(
+        key="api_response_time",
+        translation_key="api_response_time",
+        native_unit_of_measurement=UnitOfTime.MILLISECONDS,
+        device_class=SensorDeviceClass.DURATION,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: None,
+    ),
+    IntergasXtendSensorEntityDescription(
+        key="valid_field_count",
+        translation_key="valid_field_count",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: None,
+    ),
+    IntergasXtendSensorEntityDescription(
+        key="skipped_field_count",
+        translation_key="skipped_field_count",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: None,
+    ),
+    IntergasXtendSensorEntityDescription(
+        key="consecutive_failures",
+        translation_key="consecutive_failures",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: None,
+    ),
 )
 
 
@@ -893,6 +930,17 @@ class IntergasXtendSensor(CoordinatorEntity, SensorEntity):
     @property
     def native_value(self):
         """Return the sensor value."""
+        key = self.entity_description.key
+        if key == "api_response_time":
+            return getattr(self.coordinator, "last_response_time_ms", None)
+        if key == "valid_field_count":
+            api = getattr(self.coordinator, "api", None)
+            return getattr(api, "valid_field_count", None)
+        if key == "skipped_field_count":
+            api = getattr(self.coordinator, "api", None)
+            return len(getattr(api, "skipped_fields", ()))
+        if key == "consecutive_failures":
+            return getattr(self.coordinator, "failures", 0)
         if not self.coordinator.data:
             return None
         value_fn = self.entity_description.value_fn

@@ -124,6 +124,7 @@ After setup you'll have access to the following entities:
 - **Sensors:** temperatures, pressure, flow rate, power, energy totals, COP, status, modulation
 - **COP totals:** calculated heating and hot-water COP from cumulative energy totals
 - **Poll now:** diagnostic button for an immediate refresh
+- **Diagnostics:** API response time, valid/skipped field counts, consecutive poll failures, and data watchdog
 - **Binary sensors:** flame, heating active, hot water active, pump running, compressor, silent mode, heat demand, and defrost
 - **Climate entity:** displays current and target temperature and heating/idle state (read-only — control your setpoint via your room thermostat integration)
 

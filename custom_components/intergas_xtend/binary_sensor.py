@@ -1,5 +1,6 @@
 """Binary sensor platform for Intergas Xtend integration."""
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -9,6 +10,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntityDescription,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -45,6 +47,13 @@ class IntergasXtendBinarySensorEntityDescription(BinarySensorEntityDescription):
 
 
 BINARY_SENSOR_DESCRIPTIONS: tuple[IntergasXtendBinarySensorEntityDescription, ...] = (
+    IntergasXtendBinarySensorEntityDescription(
+        key="data_watchdog",
+        translation_key="data_watchdog",
+        device_class=BinarySensorDeviceClass.CONNECTIVITY,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+    ),
     IntergasXtendBinarySensorEntityDescription(
         key=FIELD_BURNER_STATUS,
         translation_key="flame",
@@ -165,6 +174,12 @@ class IntergasXtendBinarySensor(CoordinatorEntity, BinarySensorEntity):
     @property
     def is_on(self):
         """Return true if the binary sensor is on."""
+        if self.entity_description.key == "data_watchdog":
+            last_success = getattr(self.coordinator, "last_success_monotonic", None)
+            if last_success is None or not self.coordinator.last_update_success:
+                return False
+            watchdog_seconds = getattr(self.coordinator, "scan_interval", 120) * 3
+            return time.monotonic() - last_success <= watchdog_seconds
         if not self.coordinator.data:
             return None
         if self.entity_description.bit_field is not None and self.entity_description.bit is not None:

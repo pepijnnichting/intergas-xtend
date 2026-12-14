@@ -65,6 +65,13 @@ async def test_get_data_skips_individually_invalid_values():
     result = await api.get_data()
 
     assert result == {"79b3": 2100, "62d1": 3915, "pressure": 1.25}
+    assert api.valid_field_count == 3
+    assert set(api.skipped_fields) == {
+        "temperature",
+        "null-field",
+        "boolean-field",
+        "nonfinite",
+    }
 
 
 async def test_get_data_http_error():

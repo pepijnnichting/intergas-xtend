@@ -70,6 +70,11 @@ def test_temp_unavailable_sentinel():
     assert _temp({FIELD_ROOM_TEMP: XTEND_UNAVAILABLE}, FIELD_ROOM_TEMP) is None
 
 
+def test_temp_rejects_out_of_range():
+    assert _temp({FIELD_ROOM_TEMP: -5000}, FIELD_ROOM_TEMP) is None
+    assert _temp({FIELD_ROOM_TEMP: 20000}, FIELD_ROOM_TEMP) is None
+
+
 def test_total_cop():
     """Total COP is generated energy divided by electric energy."""
     assert _total_cop(

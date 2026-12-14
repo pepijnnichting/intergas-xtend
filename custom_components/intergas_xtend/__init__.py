@@ -1,5 +1,6 @@
 """The Intergas Xtend integration."""
 import logging
+import time
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -61,6 +62,8 @@ class IntergasXtendCoordinator(DataUpdateCoordinator[dict[str, int | float | str
         self.entry = entry
         self.scan_interval = scan_interval
         self.failures = 0
+        self.last_success_monotonic: float | None = None
+        self.last_response_time_ms: float | None = None
         self._scheduled_poll = False
         super().__init__(
             hass,
@@ -146,6 +149,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: IntergasXtendConfigEntry
         else:
             ir.async_delete_issue(hass, DOMAIN, f"{entry.entry_id}_api_unavailable")
             coordinator.failures = 0
+            coordinator.last_success_monotonic = time.monotonic()
+            coordinator.last_response_time_ms = api.last_response_time_ms
             coordinator.update_interval = timedelta(seconds=scan_interval)
             return data
 

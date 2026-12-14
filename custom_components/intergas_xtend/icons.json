@@ -40,6 +40,10 @@
       "boiler_flame_loss_count": {"default": "mdi:counter"},
       "boiler_ignition_fail_count": {"default": "mdi:counter"},
       "software_version": {"default": "mdi:chip"},
+      "api_response_time": {"default": "mdi:timer-outline"},
+      "valid_field_count": {"default": "mdi:counter"},
+      "skipped_field_count": {"default": "mdi:alert-counter"},
+      "consecutive_failures": {"default": "mdi:counter"},
       "cop_total_heating": {"default": "mdi:gauge"},
       "cop_total_dhw": {"default": "mdi:gauge"}
     },
@@ -56,6 +60,7 @@
       "heat_demand_heat_pump": {"default": "mdi:heat-pump"},
       "heat_demand_boiler": {"default": "mdi:fire"},
       "defrost_active": {"default": "mdi:snowflake-melt"}
+      ,"data_watchdog": {"default": "mdi:heart-pulse"}
     },
     "button": {
       "poll_now": {"default": "mdi:refresh"}
