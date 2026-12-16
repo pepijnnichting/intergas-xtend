@@ -10,13 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=pepijnnichting&repository=intergas-xtend&category=integration">
-    <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS" />
-  </a>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/HACS-Custom-orange?logo=home-assistant-community-store" alt="HACS Custom" />
+  <img src="https://img.shields.io/badge/Marketplace-custom_repository-41BDF5?logo=home-assistant" alt="Home Assistant Marketplace custom repository" />
   <img src="https://img.shields.io/badge/HA-2026.5%2B-blue?logo=home-assistant" alt="Home Assistant 2026.5+" />
   <img src="https://img.shields.io/github/v/release/pepijnnichting/intergas-xtend" alt="GitHub release" />
   <img src="https://img.shields.io/github/license/pepijnnichting/intergas-xtend" alt="License" />
@@ -94,12 +88,27 @@ Home Assistant only needs regular network access to the Raspberry Pi in this mod
 
 ## Installation
 
-### HACS (recommended)
+### Home Assistant Marketplace
 
-1. Ensure you have [HACS](https://hacs.xyz/) installed
-2. Go to **HACS → three-dot menu → Custom repositories**
+#### Home Assistant 2026.11 and newer
+
+This repository must be added as a custom repository if it is not yet available in the Marketplace catalog.
+
+1. Open **Settings → Marketplace**
+2. Select **Add from link**
+3. Enter `https://github.com/pepijnnichting/intergas-xtend`
+4. Connect GitHub if Marketplace asks for it
+5. Open **Intergas Xtend** and choose **Install**
+6. Restart Home Assistant if the Marketplace asks you to do so
+
+#### Home Assistant 2026.10 and older
+
+Install and use HACS in the traditional way:
+
+1. Install [HACS](https://www.hacs.xyz/) if it is not already present
+2. Open HACS and go to **Custom repositories**
 3. Add `https://github.com/pepijnnichting/intergas-xtend` as an **Integration**
-4. Search for "Intergas Xtend" and install it
+4. Search for **Intergas Xtend** and download it
 5. Restart Home Assistant
 
 ### Manual
