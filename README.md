@@ -41,6 +41,7 @@ This integration connects directly to your Intergas Xtend hybrid heat pump over 
 - Poll-backoff and a repair issue when the Xtend repeatedly cannot be reached
 - A **Poll now** button for an immediate read-only refresh
 - API response, valid/skipped field, and data-watchdog diagnostics
+- Automatic firmware detection for V1.31 and newer, with V1.31 extra fields
 - **Xtore hot water tank** (optional) — tank temperatures, flow rate, pump speed, thermal power, electric energy, and available hot water
 
 ## Requirements

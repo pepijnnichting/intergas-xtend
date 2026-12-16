@@ -1,12 +1,13 @@
 """API client for Intergas Xtend."""
 import logging
 import math
+import re
 import time
 from collections.abc import Mapping
 
 import aiohttp
 
-from .const import DEFAULT_TIMEOUT, ALL_FIELDS
+from .const import DEFAULT_TIMEOUT, ALL_FIELDS, V131_EXTRA_FIELDS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -42,6 +43,9 @@ class IntergasXtendApi:
         self.disabled_fields: tuple[str, ...] = ()
         self.missing_field_counts: dict[str, int] = {}
         self.missing_fields: tuple[str, ...] = ()
+        self.firmware_version: str | None = None
+        self.extra_fields_enabled = False
+        self.extra_field_failures = 0
 
     async def login(self) -> bool:
         """Test connection to the Intergas Xtend."""
@@ -58,9 +62,36 @@ class IntergasXtendApi:
     def active_fields(self) -> str:
         """Return the field list excluding fields consistently absent from responses."""
         disabled = set(self.disabled_fields)
-        return ",".join(field for field in ALL_FIELDS.split(",") if field not in disabled)
+        fields = [
+            field
+            for field in ALL_FIELDS.split(",")
+            if field not in disabled
+            and (field not in V131_EXTRA_FIELDS or self.extra_fields_enabled)
+        ]
+        return ",".join(fields)
 
-    async def get_data(self) -> dict[str, int | float]:
+    def update_firmware(self, firmware: object) -> None:
+        """Enable V1.31 extras after parsing the Xtend firmware string."""
+        if not isinstance(firmware, str):
+            self.extra_fields_enabled = False
+            return
+        match = re.search(r"V(\d+)\.(\d+)", firmware, re.IGNORECASE)
+        if match is None:
+            self.extra_fields_enabled = False
+            return
+        major, minor = (int(match.group(1)), int(match.group(2)))
+        self.firmware_version = firmware
+        self.extra_fields_enabled = major > 1 or (major == 1 and minor >= 31)
+
+    def _register_extra_request_failure(self) -> None:
+        """Disable V1.31 extras after three consecutive failed extra-field requests."""
+        if not self.extra_fields_enabled:
+            return
+        self.extra_field_failures += 1
+        if self.extra_field_failures >= 3:
+            self.extra_fields_enabled = False
+
+    async def get_data(self) -> dict[str, int | float | str]:
         """Get current stats from the Intergas Xtend.
 
         The Xtend API endpoint is:
@@ -80,6 +111,7 @@ class IntergasXtendApi:
                 timeout=self._timeout,
             ) as response:
                 if response.status != 200:
+                    self._register_extra_request_failure()
                     raise ConnectionFailedError(
                         f"Failed to get data: HTTP {response.status}"
                     )
@@ -89,10 +121,12 @@ class IntergasXtendApi:
                 1,
             )
         except TimeoutError as ex:
+            self._register_extra_request_failure()
             raise ConnectionFailedError(
                 f"Connection to {self._stats_url} timed out"
             ) from ex
         except aiohttp.ClientError as ex:
+            self._register_extra_request_failure()
             raise ConnectionFailedError(
                 f"Error communicating with Intergas Xtend: {ex}"
             ) from ex
@@ -106,7 +140,7 @@ class IntergasXtendApi:
         if not isinstance(stats, Mapping):
             raise ConnectionFailedError("Intergas Xtend returned invalid statistics")
 
-        valid_stats: dict[str, int | float] = {}
+        valid_stats: dict[str, int | float | str] = {}
         skipped_fields: list[str] = []
         for key, value in stats.items():
             if not isinstance(key, str):
@@ -115,6 +149,16 @@ class IntergasXtendApi:
             if isinstance(value, bool):
                 skipped_fields.append(key)
                 _LOGGER.warning("Skipping Xtend field %s with invalid boolean value", key)
+                continue
+            if isinstance(value, str):
+                if key == "47e0":
+                    valid_stats[key] = value
+                else:
+                    skipped_fields.append(key)
+                    _LOGGER.warning(
+                        "Skipping Xtend field %s with unsupported string value",
+                        key,
+                    )
                 continue
             if isinstance(value, int):
                 valid_stats[key] = value
@@ -127,6 +171,10 @@ class IntergasXtendApi:
                     key,
                     type(value).__name__,
                 )
+
+        self.update_firmware(valid_stats.get("47e0"))
+        if self.extra_fields_enabled:
+            self.extra_field_failures = 0
 
         self.valid_field_count = len(valid_stats)
         self.skipped_fields = tuple(skipped_fields)

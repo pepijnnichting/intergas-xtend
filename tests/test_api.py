@@ -90,6 +90,30 @@ async def test_get_data_disables_consistently_missing_fields():
     assert "79b3" not in api.disabled_fields
 
 
+async def test_get_data_detects_v131_firmware():
+    """V1.31 firmware enables the extra field set on the next poll."""
+    session = _make_session(json_data={"stats": {"47e0": "V1.31-"}})
+    api = IntergasXtendApi("10.20.30.1", 80, session=session)
+
+    result = await api.get_data()
+
+    assert result["47e0"] == "V1.31-"
+    assert api.firmware_version == "V1.31-"
+    assert api.extra_fields_enabled is True
+    assert "658a" in api.active_fields
+
+
+async def test_get_data_keeps_v110_base_fields():
+    """V1.10 firmware does not enable V1.31 extra fields."""
+    session = _make_session(json_data={"stats": {"47e0": "V1.10-"}})
+    api = IntergasXtendApi("10.20.30.1", 80, session=session)
+
+    await api.get_data()
+
+    assert api.extra_fields_enabled is False
+    assert "658a" not in api.active_fields
+
+
 async def test_get_data_http_error():
     """Non-200 response raises ConnectionFailedError."""
     session = _make_session(status=500)

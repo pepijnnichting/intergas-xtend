@@ -25,5 +25,8 @@ async def async_get_config_entry_diagnostics(
         "api_skipped_fields": list(getattr(coordinator.api, "skipped_fields", ())),
         "api_disabled_fields": list(getattr(coordinator.api, "disabled_fields", ())),
         "api_missing_fields": list(getattr(coordinator.api, "missing_fields", ())),
+        "firmware_version": getattr(coordinator.api, "firmware_version", None),
+        "v131_extra_fields_enabled": getattr(coordinator.api, "extra_fields_enabled", False),
+        "v131_extra_field_failures": getattr(coordinator.api, "extra_field_failures", 0),
         "coordinator_data": coordinator.data,
     }
