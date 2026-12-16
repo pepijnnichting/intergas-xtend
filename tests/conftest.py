@@ -88,7 +88,19 @@ FAKE_DATA = {
     "8e00": 50,     # FIELD_BOILER_STARTS
     "8e18": 2,      # FIELD_BOILER_FLAME_LOSS
     "712c": 1,      # FIELD_BOILER_IGNITION_FAILS
-    "47e0": 123,    # FIELD_SOFTWARE_VERSION
+    "47e0": "V1.31-",    # FIELD_SOFTWARE_VERSION
+    # DHW Xtore/status
+    "610b": 4000,
+    "6115": 8000,
+    "61ba": 80,
+    "6117": 3,
+    # Additional runtime counters
+    "4e13": 99,
+    "4eeb": 7,
+    "4e3a": 0,
+    "4a22": 8,
+    "4a3c": 58,
+    "4aeb": 0,
 }
 
 

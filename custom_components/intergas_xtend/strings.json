@@ -54,6 +54,12 @@
       "message": "Cannot connect to the Intergas Xtend at {host}:{port}"
     }
   },
+  "issues": {
+    "api_unavailable": {
+      "title": "Xtend is unreachable",
+      "description": "Home Assistant cannot reach the Xtend at {host}. The latest error was: {error}"
+    }
+  },
   "entity": {
     "sensor": {
       "room_temperature": {"name": "Room Temperature"},
@@ -132,6 +138,8 @@
       "boiler_modulation": {"name": "Boiler Modulation"},
       "error_code": {"name": "Error"},
       "notification_code": {"name": "Notification"},
+      "lockout_code": {"name": "Lockout Code"},
+      "boiler_fault_code": {"name": "Boiler Fault Code"},
       "power_on_hours": {"name": "Power On Hours"},
       "heating_hours": {"name": "Heating Hours"},
       "cooling_hours": {"name": "Cooling Hours"},
@@ -145,14 +153,57 @@
       "boiler_starts": {"name": "Boiler Starts"},
       "boiler_flame_loss_count": {"name": "Boiler Flame Loss Count"},
       "boiler_ignition_fail_count": {"name": "Boiler Ignition Fail Count"},
-      "software_version": {"name": "Software Version"}
+      "software_version": {"name": "Software Version"},
+      "requested_compressor_frequency": {"name": "Requested Compressor Frequency"},
+      "fan_2_speed": {"name": "Fan 2 Speed"},
+      "heatpump_block_reason": {"name": "Heat Pump Block Reason"},
+      "system_supply_temperature": {"name": "System Supply Temperature"},
+      "system_supply_setpoint": {"name": "System Supply Setpoint"},
+      "dhw_available_volume": {"name": "Available Hot Water Volume"},
+      "api_response_time": {"name": "API Response Time"},
+      "valid_field_count": {"name": "Valid Field Count"},
+      "skipped_field_count": {"name": "Skipped Field Count"},
+      "consecutive_failures": {"name": "Consecutive Poll Failures"},
+      "dhw_actual_temperature": {"name": "Hot Water Actual Temperature"},
+      "dhw_available": {"name": "Hot Water Available"},
+      "dhw_volume": {"name": "Hot Water Tank Volume"},
+      "dhw_state": {
+        "name": "Hot Water State",
+        "state": {
+          "idle": "Idle",
+          "starting": "Starting",
+          "active": "Active",
+          "suspended": "Suspended",
+          "reclaim": "Reclaim",
+          "post_run": "Post-run"
+        }
+      },
+      "water_pump_hours": {"name": "Water Pump Hours"},
+      "crank_heater_hours": {"name": "Crank Heater Hours"},
+      "base_pan_heater_hours": {"name": "Base Pan Heater Hours"},
+      "water_pump_starts": {"name": "Water Pump Starts"},
+      "crank_heater_starts": {"name": "Crank Heater Starts"},
+      "base_pan_heater_starts": {"name": "Base Pan Heater Starts"},
+      "cop_total_heating": {"name": "Heating COP Total"},
+      "cop_total_dhw": {"name": "Hot Water COP Total"}
     },
     "binary_sensor": {
       "flame": {"name": "Flame"},
       "heating": {"name": "Heating"},
       "tap_water": {"name": "Tap Water"},
       "pump": {"name": "Pump"},
-      "heatpump_active": {"name": "Heat Pump Active"}
+      "heatpump_active": {"name": "Heat Pump Active"},
+      "compressor_running": {"name": "Compressor Running"},
+      "ch_pump": {"name": "Heating Pump"},
+      "dhw_pump": {"name": "Hot Water Pump"},
+      "silent_mode": {"name": "Silent Mode"},
+      "heat_demand_heat_pump": {"name": "Heat Pump Heat Demand"},
+      "heat_demand_boiler": {"name": "Boiler Heat Demand"},
+      "defrost_active": {"name": "Defrost Active"}
+      ,"data_watchdog": {"name": "Data Watchdog"}
+    },
+    "button": {
+      "poll_now": {"name": "Poll now"}
     },
     "climate": {
       "thermostat": {"name": "Thermostat"}

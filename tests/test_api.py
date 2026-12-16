@@ -65,6 +65,53 @@ async def test_get_data_skips_individually_invalid_values():
     result = await api.get_data()
 
     assert result == {"79b3": 2100, "62d1": 3915, "pressure": 1.25}
+    assert api.valid_field_count == 3
+    assert set(api.skipped_fields) == {
+        "temperature",
+        "null-field",
+        "boolean-field",
+        "nonfinite",
+    }
+
+
+async def test_get_data_disables_consistently_missing_fields():
+    """A field absent on three consecutive polls is omitted from later requests."""
+    session = _make_session(json_data={"stats": {"79b3": 2100}})
+    api = IntergasXtendApi("10.20.30.1", 80, session=session)
+
+    for _ in range(3):
+        await api.get_data()
+
+    missing_field = next(
+        field for field in api.disabled_fields
+        if field not in api.active_fields.split(",")
+    )
+    assert missing_field in api.disabled_fields
+    assert "79b3" not in api.disabled_fields
+
+
+async def test_get_data_detects_v131_firmware():
+    """V1.31 firmware enables the extra field set on the next poll."""
+    session = _make_session(json_data={"stats": {"47e0": "V1.31-"}})
+    api = IntergasXtendApi("10.20.30.1", 80, session=session)
+
+    result = await api.get_data()
+
+    assert result["47e0"] == "V1.31-"
+    assert api.firmware_version == "V1.31-"
+    assert api.extra_fields_enabled is True
+    assert "658a" in api.active_fields
+
+
+async def test_get_data_keeps_v110_base_fields():
+    """V1.10 firmware does not enable V1.31 extra fields."""
+    session = _make_session(json_data={"stats": {"47e0": "V1.10-"}})
+    api = IntergasXtendApi("10.20.30.1", 80, session=session)
+
+    await api.get_data()
+
+    assert api.extra_fields_enabled is False
+    assert "658a" not in api.active_fields
 
 
 async def test_get_data_http_error():

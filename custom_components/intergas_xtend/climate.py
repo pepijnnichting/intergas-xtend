@@ -55,6 +55,9 @@ class IntergasXtendThermostat(CoordinatorEntity, ClimateEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information."""
+        coordinator_info = getattr(self.coordinator, "device_info", None)
+        if isinstance(coordinator_info, dict):
+            return coordinator_info
         return device_info(self._entry_id)
 
     @property

@@ -26,6 +26,21 @@ def _desc(key):
     return next(d for d in BINARY_SENSOR_DESCRIPTIONS if d.key == key)
 
 
+def test_data_watchdog_fresh():
+    """Data watchdog is on while the latest successful update is recent."""
+    coordinator = MagicMock()
+    coordinator.data = FAKE_DATA
+    coordinator.last_update_success = True
+    coordinator.last_success_monotonic = __import__("time").monotonic()
+    coordinator.scan_interval = 60
+    sensor = IntergasXtendBinarySensor(
+        coordinator,
+        "test_entry_id",
+        _desc("data_watchdog"),
+    )
+    assert sensor.is_on is True
+
+
 # ---------------------------------------------------------------------------
 # Flame (burner)
 # ---------------------------------------------------------------------------
@@ -138,6 +153,9 @@ def test_device_info():
 # ---------------------------------------------------------------------------
 
 async def test_binary_sensors_created(setup_integration, hass):
-    """async_setup_entry registers 5 binary sensor entities."""
+    """async_setup_entry registers all binary sensor entities."""
     states = hass.states.async_all("binary_sensor")
-    assert len(states) == 5
+    assert len(states) == sum(
+        description.entity_registry_enabled_default is not False
+        for description in BINARY_SENSOR_DESCRIPTIONS
+    )

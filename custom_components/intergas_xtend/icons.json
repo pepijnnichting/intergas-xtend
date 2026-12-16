@@ -39,14 +39,47 @@
       "boiler_starts": {"default": "mdi:counter"},
       "boiler_flame_loss_count": {"default": "mdi:counter"},
       "boiler_ignition_fail_count": {"default": "mdi:counter"},
-      "software_version": {"default": "mdi:chip"}
+      "software_version": {"default": "mdi:chip"},
+      "requested_compressor_frequency": {"default": "mdi:sine-wave"},
+      "fan_2_speed": {"default": "mdi:fan"},
+      "heatpump_block_reason": {"default": "mdi:block-helper"},
+      "system_supply_temperature": {"default": "mdi:thermometer-water"},
+      "system_supply_setpoint": {"default": "mdi:thermometer-chevron-up"},
+      "dhw_available_volume": {"default": "mdi:water-boiler"},
+      "api_response_time": {"default": "mdi:timer-outline"},
+      "valid_field_count": {"default": "mdi:counter"},
+      "skipped_field_count": {"default": "mdi:alert-counter"},
+      "consecutive_failures": {"default": "mdi:counter"},
+      "dhw_actual_temperature": {"default": "mdi:water-thermometer"},
+      "dhw_available": {"default": "mdi:water-percent"},
+      "dhw_volume": {"default": "mdi:water-boiler"},
+      "dhw_state": {"default": "mdi:water-boiler"},
+      "water_pump_hours": {"default": "mdi:clock-outline"},
+      "crank_heater_hours": {"default": "mdi:clock-outline"},
+      "base_pan_heater_hours": {"default": "mdi:clock-outline"},
+      "water_pump_starts": {"default": "mdi:counter"},
+      "crank_heater_starts": {"default": "mdi:counter"},
+      "base_pan_heater_starts": {"default": "mdi:counter"},
+      "cop_total_heating": {"default": "mdi:gauge"},
+      "cop_total_dhw": {"default": "mdi:gauge"}
     },
     "binary_sensor": {
       "flame": {"default": "mdi:fire"},
       "heating": {"default": "mdi:radiator"},
       "tap_water": {"default": "mdi:water"},
       "pump": {"default": "mdi:water-pump"},
-      "heatpump_active": {"default": "mdi:heat-pump"}
+      "heatpump_active": {"default": "mdi:heat-pump"},
+      "compressor_running": {"default": "mdi:fan"},
+      "ch_pump": {"default": "mdi:pump"},
+      "dhw_pump": {"default": "mdi:water-pump"},
+      "silent_mode": {"default": "mdi:volume-off"},
+      "heat_demand_heat_pump": {"default": "mdi:heat-pump"},
+      "heat_demand_boiler": {"default": "mdi:fire"},
+      "defrost_active": {"default": "mdi:snowflake-melt"}
+      ,"data_watchdog": {"default": "mdi:heart-pulse"}
+    },
+    "button": {
+      "poll_now": {"default": "mdi:refresh"}
     }
   }
 }

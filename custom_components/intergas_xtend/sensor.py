@@ -77,6 +77,8 @@ from .const import (
     FIELD_HEATPUMP_MODE,
     FIELD_ERROR_CODE,
     FIELD_NOTIFICATION_CODE,
+    FIELD_LOCKOUT_CODE,
+    FIELD_BOILER_FAULT_CODE,
     FIELD_HEATING_HOURS,
     FIELD_COOLING_HOURS,
     FIELD_DHW_HOURS,
@@ -91,6 +93,22 @@ from .const import (
     FIELD_BOILER_FLAME_LOSS,
     FIELD_BOILER_IGNITION_FAILS,
     FIELD_SOFTWARE_VERSION,
+    FIELD_REQUESTED_COMPRESSOR_FREQUENCY,
+    FIELD_FAN_2_SPEED,
+    FIELD_HEATPUMP_BLOCK_REASON,
+    FIELD_SYSTEM_SUPPLY_TEMP,
+    FIELD_SYSTEM_SUPPLY_SETPOINT,
+    FIELD_DHW_AVAILABLE_VOLUME,
+    FIELD_DHW_ACTUAL_TEMP,
+    FIELD_DHW_AVAILABLE,
+    FIELD_DHW_VOLUME,
+    FIELD_DHW_STATE,
+    FIELD_WATER_PUMP_HOURS,
+    FIELD_CRANK_HEATER_HOURS,
+    FIELD_BASE_PAN_HEATER_HOURS,
+    FIELD_WATER_PUMP_STARTS,
+    FIELD_CRANK_HEATER_STARTS,
+    FIELD_BASE_PAN_HEATER_STARTS,
 )
 from .entity import device_info
 
@@ -114,6 +132,15 @@ _SYSTEM_STATUS: dict[int, str] = {
 _HEATPUMP_MODE: dict[int, str] = {
     0: "hot_water", 1: "heating", 2: "cooling",
     253: "pumpdown", 254: "off", 255: "undefined",
+}
+
+_DHW_STATE: dict[int, str] = {
+    0: "idle",
+    1: "starting",
+    3: "active",
+    7: "suspended",
+    8: "reclaim",
+    9: "post_run",
 }
 
 _ERROR_CODES: dict[int, str] = {
@@ -174,6 +201,8 @@ def _temp(data: dict, key: str) -> float | None:
     raw = data.get(key)
     if raw is None or raw == XTEND_UNAVAILABLE:
         return None
+    if not isinstance(raw, int | float) or not -4000 <= raw <= 15000:
+        return None
     return round(raw * 0.01, 2)
 
 
@@ -182,6 +211,8 @@ def _int16(data: dict, key: str, factor: float) -> float | None:
     raw = data.get(key)
     if raw is None or raw == XTEND_UNAVAILABLE:
         return None
+    if not isinstance(raw, int | float) or not -100000 <= raw <= 1000000:
+        return None
     return round(raw * factor, 2)
 
 
@@ -189,6 +220,8 @@ def _scale(data: dict, key: str, factor: float, precision: int = 2) -> float | N
     """Scale a raw value without applying the int16 unavailable sentinel logic."""
     raw = data.get(key)
     if raw is None:
+        return None
+    if not isinstance(raw, int | float) or not -100000000 <= raw <= 100000000:
         return None
     return round(raw * factor, precision)
 
@@ -207,6 +240,17 @@ def _decode_enum(data: dict, key: str, mapping: dict) -> str | None:
     if raw is None:
         return None
     return mapping.get(raw)
+
+
+def _total_cop(data: dict, generated_key: str, used_key: str) -> float | None:
+    """Calculate COP from cumulative generated and electric-energy totals."""
+    generated = data.get(generated_key)
+    used = data.get(used_key)
+    if not isinstance(generated, int) or not isinstance(used, int):
+        return None
+    if XTEND_UNAVAILABLE in (generated, used) or used <= 0:
+        return None
+    return round(generated / used, 1)
 
 
 def _delta_t(data: dict) -> float | None:
@@ -554,6 +598,28 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda data: data.get(FIELD_ENERGY_THERMAL_COOLING),
     ),
+    IntergasXtendSensorEntityDescription(
+        key="cop_total_heating",
+        translation_key="cop_total_heating",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        value_fn=lambda data: _total_cop(
+            data,
+            FIELD_ENERGY_THERMAL_HEATING,
+            FIELD_ENERGY_ELECTRIC_HEATING,
+        ),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key="cop_total_dhw",
+        translation_key="cop_total_dhw",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        value_fn=lambda data: _total_cop(
+            data,
+            FIELD_ENERGY_THERMAL_DHW,
+            FIELD_ENERGY_ELECTRIC_DHW,
+        ),
+    ),
     # --- Xtore domestic hot water tank (optional — disabled by default) -----
     # All fields return 32767 (unavailable) when the Xtore is not connected.
     IntergasXtendSensorEntityDescription(
@@ -563,7 +629,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _temp(data, FIELD_XTORE_HOT_TEMP),
     ),
     IntergasXtendSensorEntityDescription(
@@ -573,7 +638,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _temp(data, FIELD_DHW_PREHEAT_TEMP),
     ),
     IntergasXtendSensorEntityDescription(
@@ -583,7 +647,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _temp(data, FIELD_DHW_COLD_TEMP),
     ),
     IntergasXtendSensorEntityDescription(
@@ -593,7 +656,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _int16(data, FIELD_DHW_FLOW_RATE, 0.01),
     ),
     IntergasXtendSensorEntityDescription(
@@ -602,7 +664,6 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _int16(data, FIELD_DHW_PUMP_SPEED, 0.01),
     ),
     IntergasXtendSensorEntityDescription(
@@ -612,8 +673,43 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=2,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: _int16(data, FIELD_DHW_POWER_THERMAL, 0.001),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_DHW_ACTUAL_TEMP,
+        translation_key="dhw_actual_temperature",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: _temp(data, FIELD_DHW_ACTUAL_TEMP),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_DHW_AVAILABLE,
+        translation_key="dhw_available",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: _int16(data, FIELD_DHW_AVAILABLE, 0.01),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_DHW_VOLUME,
+        translation_key="dhw_volume",
+        native_unit_of_measurement=UnitOfVolume.LITERS,
+        device_class=SensorDeviceClass.VOLUME_STORAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: data.get(FIELD_DHW_VOLUME),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_DHW_STATE,
+        translation_key="dhw_state",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(_DHW_STATE.values()),
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: _decode_enum(data, FIELD_DHW_STATE, _DHW_STATE),
     ),
     IntergasXtendSensorEntityDescription(
         key=FIELD_ENERGY_ELECTRIC_DHW,
@@ -670,6 +766,28 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=lambda data: _decode(data, FIELD_NOTIFICATION_CODE, _NOTIFICATION_CODES),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_LOCKOUT_CODE,
+        translation_key="lockout_code",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: (
+            None
+            if data.get(FIELD_LOCKOUT_CODE) in (None, 255, XTEND_UNAVAILABLE)
+            else f"F{int(data[FIELD_LOCKOUT_CODE]):03d}"
+        ),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_BOILER_FAULT_CODE,
+        translation_key="boiler_fault_code",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: (
+            None
+            if data.get(FIELD_BOILER_FAULT_CODE) in (None, 0, XTEND_UNAVAILABLE)
+            else str(data[FIELD_BOILER_FAULT_CODE])
+        ),
     ),
     IntergasXtendSensorEntityDescription(
         key=FIELD_HEATING_HOURS,
@@ -794,7 +912,178 @@ SENSOR_DESCRIPTIONS: tuple[IntergasXtendSensorEntityDescription, ...] = (
         entity_registry_enabled_default=False,
         value_fn=lambda data: data.get(FIELD_SOFTWARE_VERSION),
     ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_REQUESTED_COMPRESSOR_FREQUENCY,
+        translation_key="requested_compressor_frequency",
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        device_class=SensorDeviceClass.FREQUENCY,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: _int16(data, FIELD_REQUESTED_COMPRESSOR_FREQUENCY, 0.01),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_FAN_2_SPEED,
+        translation_key="fan_2_speed",
+        native_unit_of_measurement="rpm",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: data.get(FIELD_FAN_2_SPEED),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_HEATPUMP_BLOCK_REASON,
+        translation_key="heatpump_block_reason",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: (
+            None
+            if data.get(FIELD_HEATPUMP_BLOCK_REASON) in (None, 0, XTEND_UNAVAILABLE)
+            else str(data[FIELD_HEATPUMP_BLOCK_REASON])
+        ),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_SYSTEM_SUPPLY_TEMP,
+        translation_key="system_supply_temperature",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: _temp(data, FIELD_SYSTEM_SUPPLY_TEMP),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_SYSTEM_SUPPLY_SETPOINT,
+        translation_key="system_supply_setpoint",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: _temp(data, FIELD_SYSTEM_SUPPLY_SETPOINT),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_DHW_AVAILABLE_VOLUME,
+        translation_key="dhw_available_volume",
+        native_unit_of_measurement=UnitOfVolume.LITERS,
+        device_class=SensorDeviceClass.VOLUME_STORAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: _scale(data, FIELD_DHW_AVAILABLE_VOLUME, 0.01, 2),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_WATER_PUMP_HOURS,
+        translation_key="water_pump_hours",
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: data.get(FIELD_WATER_PUMP_HOURS),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_CRANK_HEATER_HOURS,
+        translation_key="crank_heater_hours",
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: data.get(FIELD_CRANK_HEATER_HOURS),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_BASE_PAN_HEATER_HOURS,
+        translation_key="base_pan_heater_hours",
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: data.get(FIELD_BASE_PAN_HEATER_HOURS),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_WATER_PUMP_STARTS,
+        translation_key="water_pump_starts",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: data.get(FIELD_WATER_PUMP_STARTS),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_CRANK_HEATER_STARTS,
+        translation_key="crank_heater_starts",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: data.get(FIELD_CRANK_HEATER_STARTS),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key=FIELD_BASE_PAN_HEATER_STARTS,
+        translation_key="base_pan_heater_starts",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: data.get(FIELD_BASE_PAN_HEATER_STARTS),
+    ),
+    IntergasXtendSensorEntityDescription(
+        key="api_response_time",
+        translation_key="api_response_time",
+        native_unit_of_measurement=UnitOfTime.MILLISECONDS,
+        device_class=SensorDeviceClass.DURATION,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: None,
+    ),
+    IntergasXtendSensorEntityDescription(
+        key="valid_field_count",
+        translation_key="valid_field_count",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: None,
+    ),
+    IntergasXtendSensorEntityDescription(
+        key="skipped_field_count",
+        translation_key="skipped_field_count",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: None,
+    ),
+    IntergasXtendSensorEntityDescription(
+        key="consecutive_failures",
+        translation_key="consecutive_failures",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda data: None,
+    ),
 )
+
+
+XTORE_FIELDS = {
+    FIELD_XTORE_HOT_TEMP,
+    FIELD_DHW_PREHEAT_TEMP,
+    FIELD_DHW_COLD_TEMP,
+    FIELD_DHW_FLOW_RATE,
+    FIELD_DHW_PUMP_SPEED,
+    FIELD_DHW_POWER_THERMAL,
+}
+
+
+def sensor_descriptions_for_data(data: dict) -> tuple[IntergasXtendSensorEntityDescription, ...]:
+    """Create standard sensors and only available Xtore sensors."""
+    return tuple(
+        description
+        for description in SENSOR_DESCRIPTIONS
+        if description.key not in XTORE_FIELDS
+        or (
+            data.get(description.key) is not None
+            and data.get(description.key) != XTEND_UNAVAILABLE
+        )
+    )
 
 
 async def async_setup_entry(
@@ -802,9 +1091,10 @@ async def async_setup_entry(
 ) -> None:
     """Set up the Intergas Xtend sensors."""
     coordinator = entry.runtime_data.coordinator
+    descriptions = sensor_descriptions_for_data(coordinator.data or {})
     async_add_entities(
         IntergasXtendSensor(coordinator, entry.entry_id, description)
-        for description in SENSOR_DESCRIPTIONS
+        for description in descriptions
     )
 
 
@@ -828,11 +1118,25 @@ class IntergasXtendSensor(CoordinatorEntity, SensorEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information."""
+        coordinator_info = getattr(self.coordinator, "device_info", None)
+        if isinstance(coordinator_info, dict):
+            return coordinator_info
         return device_info(self._entry_id)
 
     @property
     def native_value(self):
         """Return the sensor value."""
+        key = self.entity_description.key
+        if key == "api_response_time":
+            return getattr(self.coordinator, "last_response_time_ms", None)
+        if key == "valid_field_count":
+            api = getattr(self.coordinator, "api", None)
+            return getattr(api, "valid_field_count", None)
+        if key == "skipped_field_count":
+            api = getattr(self.coordinator, "api", None)
+            return len(getattr(api, "skipped_fields", ()))
+        if key == "consecutive_failures":
+            return getattr(self.coordinator, "failures", 0)
         if not self.coordinator.data:
             return None
         value_fn = self.entity_description.value_fn

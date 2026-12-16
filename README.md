@@ -6,7 +6,7 @@
 
 <p align="center">
   Local Wi-Fi integration for the Intergas Xtend hybrid heat pump.<br>
-  No cloud. No subscription. Full control from Home Assistant.
+  No cloud. No subscription. Read-only monitoring from Home Assistant.
 </p>
 
 <p align="center">
@@ -32,12 +32,17 @@ This integration connects directly to your Intergas Xtend hybrid heat pump over 
 - Water pressure, flow rate, compressor frequency, and additional boiler/DHW diagnostics
 - Heat pump and boiler power (kW) and COP
 - Cumulative energy totals for heating and hot water (kWh), plus hot water setpoint and gas volume
+- Total COP for heating and hot water, calculated from cumulative energy totals
 - System status and heat pump mode (human-readable)
 - Boiler modulation percentage
-- Flame, pump, heating, and hot water binary sensors
-- Error and notification codes (decoded to plain text)
-- Software version and heating hours (diagnostic)
-- **Xtore hot water tank** (optional) — tank temperatures, flow rate, pump speed, thermal power, and electric energy
+- Flame, pump, heating, hot water, compressor, silent mode, heat-demand, and defrost binary sensors
+- Error, notification, and lockout codes
+- Software, uptime, runtime, counter, and boiler diagnostics
+- Poll-backoff and a repair issue when the Xtend repeatedly cannot be reached
+- A **Poll now** button for an immediate read-only refresh
+- API response, valid/skipped field, and data-watchdog diagnostics
+- Automatic firmware detection for V1.31 and newer, with V1.31 extra fields
+- **Xtore hot water tank** (optional) — tank temperatures, flow rate, pump speed, thermal power, electric energy, and available hot water
 
 ## Requirements
 
@@ -122,7 +127,12 @@ Home Assistant only needs regular network access to the Raspberry Pi in this mod
 After setup you'll have access to the following entities:
 
 - **Sensors:** temperatures, pressure, flow rate, power, energy totals, COP, status, modulation
-- **Binary sensors:** flame, heating active, hot water active, pump running
+- **COP totals:** calculated heating and hot-water COP from cumulative energy totals
+- **Poll now:** diagnostic button for an immediate refresh
+- **Diagnostics:** API response time, valid/skipped field counts, consecutive poll failures, and data watchdog
+- **DHW status:** actual temperature, available capacity, tank volume, and operational state
+- **Extended counters:** water-pump, crank-heater, and base-pan-heater runtime and starts
+- **Binary sensors:** flame, heating active, hot water active, pump running, compressor, silent mode, heat demand, and defrost
 - **Climate entity:** displays current and target temperature and heating/idle state (read-only — control your setpoint via your room thermostat integration)
 
 All sensors use standard Home Assistant device classes, so energy sensors appear in the Energy Dashboard automatically.
@@ -142,7 +152,7 @@ If you have an Intergas Xtore boiler vessel connected to your Xtend, six additio
 | Hot Water Thermal Power       | Thermal power delivered to the tank (kW)   |
 | Electric Energy Hot Water     | Cumulative electric energy for DHW (kWh)   |
 
-When no Xtore is connected, all six sensors show as **unavailable** — they do not affect the rest of the integration.
+When no Xtore is connected, the Xtore sensors are not created. When Xtore fields are available, the sensors are enabled by default. Missing or unavailable fields are not shown as extra entities.
 
 ### Xtend UI field mapping (proxy validation)
 
@@ -163,6 +173,14 @@ If you use the proxy web UI (`http://<PI_IP>:8080/`) to validate values, this qu
 
 UI labels can differ slightly per firmware version. Compare trends and value ranges when matching unknown fields.
 
+## Firmware updates
+
+Intergas provides an update request page for Xtend firmware:
+
+- [Intergas Xtend Update Requests](https://xtend-updates.orion.intergas.nl/)
+
+After requesting an update, leave the Xtend with power and network connectivity available for approximately 15–60 minutes while the update completes.
+
 ## Dashboard
 
 A pre-built Lovelace dashboard is included in [`dashboard.yaml`](dashboard.yaml). It provides two views:
@@ -182,15 +200,22 @@ To import it:
 
 Based on the work by [DSchoutsen](https://github.com/DSchoutsen/HA_connection_Xtend).
 
+Thanks to:
+
+- [svdlinde42/ha-intergas-xtend-local-ap](https://github.com/svdlinde42/ha-intergas-xtend-local-ap) for the API mapping and firmware/read-only insights
+- [sanderlv/esphome-xtend-wifi-wifi](https://github.com/sanderlv/esphome-xtend-wifi-wifi) for ESPHome, firmware and V1.31 field research
+
 ## Troubleshooting
 
 ### Integration is unavailable after a while
 
-The Xtend access point may disconnect Wi-Fi clients due to inactivity. If this happens, keep the scan interval between 5 and 120 seconds (**Settings → Integrations → Intergas Xtend → Configure**) and ensure your Home Assistant Wi-Fi adapter stays connected.
+The Xtend access point may disconnect Wi-Fi clients due to inactivity. Polling keeps it active; the supported scan interval is 5–300 seconds (**Settings → Integrations → Intergas Xtend → Configure**). After repeated failed polls the integration increases the interval automatically, up to five minutes. Ensure your Home Assistant Wi-Fi adapter stays connected.
+
+After restoring the Xtend access point, use the **Poll now** button to refresh immediately. A successful poll restores the configured interval and clears the reachability repair issue.
 
 ### Sensors show "Unavailable"
 
-If individual sensors show as unavailable, they typically indicate fields that the Xtend hardware does not support in your configuration (for example, Xtore sensors without a connected Xtore tank). This is expected behaviour.
+If individual sensors show as unavailable, they typically indicate fields that the Xtend hardware does not support in your configuration. Xtore entities are not created unless their fields contain usable values. A field absent from three consecutive responses is removed from later API requests and remains visible in the diagnostic information.
 
 ### Diagnostics
 
@@ -200,20 +225,20 @@ To help diagnose issues, download the integration diagnostics:
 2. Click the three-dot menu (⋮) on the integration card
 3. Select **Download diagnostics**
 
-The file contains the last known sensor values and coordinator status — useful when reporting a bug.
+The file contains the last known sensor values, coordinator status, polling failures, API response time, and valid, skipped, missing, and disabled fields — useful when reporting a bug.
 
 ## Supported hardware
 
 | Device              | Supported                                                  |
 | ------------------- | ---------------------------------------------------------- |
 | Intergas Xtend      | ✅                                                         |
-| Intergas Xtore tank | ✅ (optional, sensors show unavailable when not connected) |
+| Intergas Xtore tank | ✅ (optional, sensors are only created when usable Xtore fields are received) |
 
 ## Known limitations
 
 - The climate entity is **read-only**. Setting the target temperature is not supported; use your room thermostat for that.
 - The Xtend Wi-Fi access point has a limited number of simultaneous clients. Do not connect additional devices to the Xtend network.
-- The integration polls the Xtend on a configurable interval (default 120 s, range 5-300 s). Real-time push updates are not supported, but 5-10 s polling works well for near-real-time dashboards.
+- The integration polls the Xtend on a configurable interval (default 60 s, range 5-300 s). Real-time push updates are not supported, but 5-10 s polling works well for near-real-time dashboards.
 
 ## License
 
