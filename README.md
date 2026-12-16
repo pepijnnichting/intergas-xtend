@@ -173,6 +173,14 @@ If you use the proxy web UI (`http://<PI_IP>:8080/`) to validate values, this qu
 
 UI labels can differ slightly per firmware version. Compare trends and value ranges when matching unknown fields.
 
+## Firmware updates
+
+Intergas provides an update request page for Xtend firmware:
+
+- [Intergas Xtend Update Requests](https://xtend-updates.orion.intergas.nl/)
+
+After requesting an update, leave the Xtend with power and network connectivity available for approximately 15–60 minutes while the update completes.
+
 ## Dashboard
 
 A pre-built Lovelace dashboard is included in [`dashboard.yaml`](dashboard.yaml). It provides two views:
@@ -191,6 +199,11 @@ To import it:
 ## Credits
 
 Based on the work by [DSchoutsen](https://github.com/DSchoutsen/HA_connection_Xtend).
+
+Thanks to:
+
+- [svdlinde42/ha-intergas-xtend-local-ap](https://github.com/svdlinde42/ha-intergas-xtend-local-ap) for the API mapping and firmware/read-only insights
+- [sanderlv/esphome-xtend-wifi-wifi](https://github.com/sanderlv/esphome-xtend-wifi-wifi) for ESPHome, firmware and V1.31 field research
 
 ## Troubleshooting
 
